@@ -315,7 +315,9 @@ html.ph .slot.hasmp>.mp.cx{display:flex;flex-direction:column}
 .mp.cxI .cvf{padding:12px 16px 17px;flex:none}.mp.cxI .mital{color:#F2EDE3;margin:0 0 11px;font-size:19px}
 
 /* the cover owns the whole screen: the top bar stays away until the first swipe (SD 8 Dec). Pages always sit under where the bar lands, so nothing jumps when it comes in. */
-html.ph:not(.long) .deck{inset:0}
+html.ph:not(.long) .deck{inset:var(--fitT,0px) 0 var(--fitB,0px) 0}
+/* the frame on sdnimeri.com is taller than the screen an iPhone shows (browser bars sit over it): everything pinned to the screen stays inside the part you can see (SD 8 Dec, phone screenshot) */
+html.ph .rz{inset:var(--fitT,0px) 0 var(--fitB,0px) 0}html.ph #hdr{top:var(--fitT,0px)}html.ph .bar{bottom:var(--fitB,0px)}
 html.ph .slot.hasmp{background:#F2EDE3}
 html.ph .slot.hasmp>.mp{top:52px;height:calc((100% - 52px)/var(--z,1))}
 html.ph .slot.hasmp>.mp.cx,html.ph .slot.hasmp>.mp.cv{top:0;height:calc(100%/var(--z,1))}
@@ -847,4 +849,27 @@ addEventListener('message',e=>{ const d=e.data||{}; if(d.folio!=='zoomset'||!Arr
   S.forEach(s=>{ const q=s.querySelector('.mp'); if(q&&s.classList.contains('on')&&R.classList.contains('ph')){ q._once=true; setTimeout(()=>q.classList.remove('mo'),2000); } });
   R.classList.toggle('cov0',!!S[0]&&S[0].classList.contains('on'));
   addEventListener('resize',lay); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(lay); lay(); setTimeout(lay,400); setInterval(hyd,250); hyd(); })();
+
+/* Fit to the part of the frame the phone really shows. On sdnimeri.com the frame is 100vh tall, and on an iPhone that runs under the browser bars, so the bottom of every page was hidden. From inside the frame the only way to know is to ask which part of us is on screen. (SD 8 Dec: "they too long for my phone displayer") */
+(()=>{
+  if(window.top===window||!('IntersectionObserver' in window)) return;
+  const R=document.documentElement, p=document.createElement('div');
+  p.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;visibility:hidden;z-index:-1';
+  let ct=0, cb=0, t=0, io=null;
+  const th=[]; for(let i=0;i<=100;i++) th.push(i/100);
+  const go=()=>{
+    (document.body||R).appendChild(p);
+    io=new IntersectionObserver(es=>{
+      const e=es[es.length-1], b=e.boundingClientRect, r=e.intersectionRect;
+      if(!e.isIntersecting||!b.height||r.height<b.height*.5) return;
+      const nt=Math.max(0,Math.round(r.top-b.top)), nb=Math.max(0,Math.round(b.bottom-r.bottom));
+      if(Math.abs(nt-ct)<3&&Math.abs(nb-cb)<3) return;
+      ct=nt; cb=nb; R.style.setProperty('--fitT',ct+'px'); R.style.setProperty('--fitB',cb+'px');
+      clearTimeout(t); t=setTimeout(()=>window.dispatchEvent(new Event('resize')),60);
+    },{threshold:th});
+    io.observe(p);
+    setInterval(()=>{ io.unobserve(p); io.observe(p); },900);
+  };
+  if(document.body) go(); else addEventListener('DOMContentLoaded',go);
+})();
 </script></body></html>
